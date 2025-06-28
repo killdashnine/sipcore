@@ -69,7 +69,7 @@ fn parse_headers() {
         "davidko"
     );
 
-    assert_eq!(to_hdr.value.sip_uri().unwrap().hostport.host, "biloxi.com");
+    assert_eq!(to_hdr.value.sip_uri().unwrap().hostport().unwrap().host, "biloxi.com");
 
     let from_hdr = hdrs.get_rfc_s(SipRFCHeader::From).unwrap();
     assert_eq!(from_hdr.value.vstr, "caller <sip:caller2@example.com>");
@@ -88,7 +88,7 @@ fn parse_headers() {
         "caller2"
     );
     assert_eq!(
-        from_hdr.value.sip_uri().unwrap().hostport.host,
+        from_hdr.value.sip_uri().unwrap().hostport().unwrap().host,
         "example.com"
     );
 
@@ -318,7 +318,7 @@ fn parse_headers() {
             .value
             .sip_uri()
             .unwrap()
-            .hostport
+            .hostport().unwrap()
             .host,
         "server10.biloxi.com"
     );
@@ -345,7 +345,7 @@ fn parse_headers() {
             .value
             .sip_uri()
             .unwrap()
-            .hostport
+            .hostport().unwrap()
             .host,
         "bigbox3.site3.atlanta.com"
     );
@@ -368,7 +368,7 @@ fn parse_headers() {
         sipuri::RequestUriScheme::SIP
     );
     assert_eq!(
-        route_headers[0].value.sip_uri().unwrap().hostport.host,
+        route_headers[0].value.sip_uri().unwrap().hostport().unwrap().host,
         "atlanta.com"
     );
     assert_eq!(
@@ -387,7 +387,7 @@ fn parse_headers() {
         sipuri::RequestUriScheme::SIP
     );
     assert_eq!(
-        route_headers[1].value.sip_uri().unwrap().hostport.host,
+        route_headers[1].value.sip_uri().unwrap().hostport().unwrap().host,
         "chicago.com"
     );
     assert_eq!(
@@ -423,7 +423,7 @@ fn parse_headers() {
         "bob"
     );
     assert_eq!(
-        reply_to_header.value.sip_uri().unwrap().hostport.host,
+        reply_to_header.value.sip_uri().unwrap().hostport().unwrap().host,
         "biloxi.com"
     );
 

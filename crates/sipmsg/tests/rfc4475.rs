@@ -48,7 +48,7 @@ fn parse_request() {
     assert_eq!(request_line.method, SipMethod::INVITE);
     assert_eq!(request_line.uri.scheme, SipRequestUriScheme::SIP);
     assert_eq!(request_line.uri.user_info().unwrap().value, "vivekg");
-    assert_eq!(request_line.uri.hostport.host, "chair-dnrc.example.com");
+    assert_eq!(request_line.uri.hostport().unwrap().host, "chair-dnrc.example.com");
     assert_eq!(request_line.sip_version, SipVersion(2, 0));
     assert_eq!(
         request_line.uri.params().unwrap().get(&"unknownparam"),
@@ -76,7 +76,7 @@ fn parse_request() {
         "jdrosen"
     );
     assert_eq!(
-        from_hdr.value.sip_uri().unwrap().hostport.host,
+        from_hdr.value.sip_uri().unwrap().hostport().unwrap().host,
         "example.com"
     );
     assert_eq!(
@@ -188,7 +188,7 @@ fn parse_request() {
     let route_uri = &route_header.value.sip_uri().unwrap();
     let route_uri_params = &route_uri.params().unwrap();
     assert_eq!(route_uri.scheme, sipuri::RequestUriScheme::SIP);
-    assert_eq!(route_uri.hostport.host, "services.example.com");
+    assert_eq!(route_uri.hostport().unwrap().host, "services.example.com");
     assert_eq!(route_uri_params.get(&"lr"), Some(&None));
     assert_eq!(route_uri_params.get(&"unknownwith"), Some(&Some("value")));
     assert_eq!(route_uri_params.get(&"unknown-no-value"), Some(&None));
@@ -211,7 +211,7 @@ fn parse_request() {
     let contact_uri = &contact.value.sip_uri().unwrap();
     assert_eq!(contact_uri.scheme, sipuri::RequestUriScheme::SIP);
     assert_eq!(contact_uri.user_info().unwrap().value, "jdrosen");
-    assert_eq!(contact_uri.hostport.host, "example.com");
+    assert_eq!(contact_uri.hostport().unwrap().host, "example.com");
     assert_eq!(contact_uri.params(), None);
     /*********************************************************/
     assert_eq!(

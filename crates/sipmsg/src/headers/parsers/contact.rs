@@ -95,7 +95,7 @@ mod test {
         assert_eq!(val.sip_uri().unwrap().scheme, sipuri::RequestUriScheme::SIP);
         assert_eq!(val.sip_uri().unwrap().user_info().unwrap().value, "watson");
         assert_eq!(
-            val.sip_uri().unwrap().hostport.host,
+            val.sip_uri().unwrap().hostport().unwrap().host,
             "worcester.bell-telephone.com"
         );
         assert_eq!(
@@ -131,7 +131,7 @@ mod test {
         );
         assert_eq!(val.sip_uri().unwrap().user_info().unwrap().value, "watson");
         assert_eq!(
-            val.sip_uri().unwrap().hostport.host,
+            val.sip_uri().unwrap().hostport().unwrap().host,
             "worcester.bell-telephone.com"
         );
         assert_eq!(
@@ -168,20 +168,20 @@ mod test {
 
         let (_, val) = Contact::take_value("A <sip:carol@chicago.com> \r\n".as_bytes()).unwrap();
         assert_eq!(val.tags().unwrap()[&HeaderTagType::DisplayName], b"A");
-        assert_eq!(val.sip_uri().unwrap().hostport.host, "chicago.com");
+        assert_eq!(val.sip_uri().unwrap().hostport().unwrap().host, "chicago.com");
         assert_eq!(val.sip_uri().unwrap().user_info().unwrap().value, "carol");
         /*---------------------------------------------*/
         let (_, val) = Contact::take_value("sip:j.user@host.company.com\r\n".as_bytes()).unwrap();
         assert_eq!(val.sip_uri().unwrap().scheme, sipuri::RequestUriScheme::SIP);
         assert_eq!(val.sip_uri().unwrap().user_info().unwrap().value, "j.user");
-        assert_eq!(val.sip_uri().unwrap().hostport.host, "host.company.com");
+        assert_eq!(val.sip_uri().unwrap().hostport().unwrap().host, "host.company.com");
         /*---------------------------------------------*/
         let (inp, val) =
             Contact::take_value("\"Caller\" <sip:caller@[2001:db8::20]> \r\n".as_bytes()).unwrap();
         assert_eq!(val.sip_uri().unwrap().scheme, sipuri::RequestUriScheme::SIP);
         assert_eq!(val.tags().unwrap()[&HeaderTagType::DisplayName], b"Caller");
         assert_eq!(val.sip_uri().unwrap().user_info().unwrap().value, "caller");
-        assert_eq!(val.sip_uri().unwrap().hostport.host, "2001:db8::20");
+        assert_eq!(val.sip_uri().unwrap().hostport().unwrap().host, "2001:db8::20");
         assert_eq!(inp, "\r\n".as_bytes());
         /*---------------------------------------------*/
         let (inp, val) =
@@ -191,7 +191,7 @@ mod test {
             val.sip_uri().unwrap().user_info().unwrap().value,
             "+19725552222"
         );
-        assert_eq!(val.sip_uri().unwrap().hostport.host, "gw1.example.net");
+        assert_eq!(val.sip_uri().unwrap().hostport().unwrap().host, "gw1.example.net");
         assert_eq!(inp, ";unknownparam\r\n".as_bytes());
         /*---------------------------------------------*/
         let (inp, val) =
@@ -201,7 +201,7 @@ mod test {
             val.sip_uri().unwrap().user_info().unwrap().value,
             "+19725552222"
         );
-        assert_eq!(val.sip_uri().unwrap().hostport.host, "gw1.example.net");
+        assert_eq!(val.sip_uri().unwrap().hostport().unwrap().host, "gw1.example.net");
         assert_eq!(
             val.sip_uri()
                 .unwrap()

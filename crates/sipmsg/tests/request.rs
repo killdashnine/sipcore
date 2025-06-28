@@ -22,7 +22,7 @@ fn parse_request() {
     assert_eq!(parsed_req.rl.method, SipMethod::INVITE);
     assert_eq!(parsed_req.rl.uri.scheme, SipRequestUriScheme::SIP);
     assert_eq!(parsed_req.rl.uri.user_info().unwrap().value, "bob");
-    assert_eq!(parsed_req.rl.uri.hostport.host, "biloxi.com");
+    assert_eq!(parsed_req.rl.uri.hostport().unwrap().host, "biloxi.com");
     assert_eq!(parsed_req.rl.sip_version, SipVersion(2, 0));
 
     assert_eq!(parsed_req.headers.len(), 9);
@@ -181,7 +181,7 @@ fn parse_request() {
         "alice"
     );
     assert_eq!(
-        contact_header.value.sip_uri().unwrap().hostport.host,
+        contact_header.value.sip_uri().unwrap().hostport().unwrap().host,
         "client.atlanta.example.com"
     );
     assert_eq!(
@@ -207,7 +207,7 @@ fn get_method_type() {
     assert_eq!(rl.uri.scheme, SipRequestUriScheme::SIP);
     assert_eq!(rl.sip_version, SipVersion(2, 0));
     assert_eq!(rl.uri.user_info().unwrap().value, "user");
-    assert_eq!(rl.uri.hostport.host, "example.com");
+    assert_eq!(rl.uri.hostport().unwrap().host, "example.com");
 
     let res = SipRequestLine::parse(
         "INVITE sips:vivekg@chair-dnrc.example.com;unknownparam SIP/2.0\r\n".as_bytes(),
@@ -218,7 +218,7 @@ fn get_method_type() {
     assert_eq!(rl.uri.scheme, SipRequestUriScheme::SIPS);
     assert_eq!(rl.sip_version, SipVersion(2, 0));
     assert_eq!(rl.uri.user_info().unwrap().value, "vivekg");
-    assert_eq!(rl.uri.hostport.host, "chair-dnrc.example.com");
+    assert_eq!(rl.uri.hostport().unwrap().host, "chair-dnrc.example.com");
     assert_eq!(rl.uri.params().unwrap().get(&"unknownparam"), Some(&None));
 
     let res = SipRequestLine::parse("REGISTER sip:[2001:db8::10]:9999 SIP/3.1\r\n".as_bytes());
@@ -227,8 +227,8 @@ fn get_method_type() {
     assert_eq!(rl.method, SipMethod::REGISTER);
     assert_eq!(rl.uri.scheme, SipRequestUriScheme::SIP);
     assert_eq!(rl.sip_version, SipVersion(3, 1));
-    assert_eq!(rl.uri.hostport.host, "2001:db8::10");
-    assert_eq!(rl.uri.hostport.port.unwrap(), 9999);
+    assert_eq!(rl.uri.hostport().unwrap().host, "2001:db8::10");
+    assert_eq!(rl.uri.hostport().unwrap().port.unwrap(), 9999);
 }
 
 #[test]

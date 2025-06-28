@@ -62,23 +62,6 @@ impl<'a> UserInfo<'a> {
         }
     }
 
-    pub fn from_bytes_tel_uri(input: &'a [u8]) -> Result<UserInfo, nom::Err<SipParseError>> {
-        if input.len() <= 1 {
-            return sip_parse_error!(1);
-        }
-
-        if !is_userinfo_char(input[0]) {
-            return sip_parse_error!(2);
-        }
-
-        let (_, user) = take_till(|c|  c == b'\n')(input)?;
-
-        let (_, user_str) = from_utf8_nom(user)?;
-        return Ok(UserInfo {
-            value: user_str,
-            password: None,
-        });
-    }
 }
 
 #[cfg(test)]
@@ -128,6 +111,7 @@ mod tests {
         test_case_from_bytes("+1-212-555-1212:1234@", "+1-212-555-1212", Some("1234"));
         test_case_from_bytes("a:b@", "a", Some("b"));
         test_case_from_bytes("a@", "a", None);
+        test_case_from_bytes("+7", "+7", None);
 
         parse_should_fail("alice:@");
         parse_should_fail(":@");

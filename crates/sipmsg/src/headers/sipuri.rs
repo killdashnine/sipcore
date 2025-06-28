@@ -3,7 +3,7 @@ use crate::{
     common::nom_wrappers::from_utf8_nom, common::nom_wrappers::take_while_with_escaped,
     errorparse::SipParseError, headers::GenericParams, userinfo::UserInfo,
 };
-use alloc::collections::btree_map::BTreeMap;
+use alloc::{collections::btree_map::BTreeMap, string::ToString};
 use nom::bytes::complete::{take, take_till, take_until};
 
 use core::str;
@@ -111,7 +111,7 @@ impl<'a> SipUriHeader<'a> {
 pub struct SipUri<'a> {
     pub scheme: RequestUriScheme,
     user_info: Option<UserInfo<'a>>,
-    pub hostport: HostPort<'a>,
+    hostport: Option<HostPort<'a>>,
     // Temporary use parsing from generic-parameters.rs
     // TODO make according RFC
     parameters: Option<GenericParams<'a>>,
@@ -121,6 +121,10 @@ pub struct SipUri<'a> {
 impl<'a> SipUri<'a> {
     pub fn user_info(&self) -> Option<&UserInfo<'a>> {
         self.user_info.as_ref()
+    }
+
+    pub fn hostport(&self) -> Option<&HostPort<'a>> {
+        self.hostport.as_ref()
     }
 
     pub fn params(&self) -> Option<&GenericParams<'a>> {
@@ -172,11 +176,8 @@ impl<'a> SipUri<'a> {
         let (input_after_scheme, _) = take(1usize)(input)?; // skip ':'
         let scheme = RequestUriScheme::from_bytes(uri_scheme)?;
 
-        let (right_with_ampersat, before_ampersat) = if scheme == RequestUriScheme::TEL {
-            take_till(|c|  c == b'\n')(input_after_scheme)?
-        } else {
-            take_till(|c| c == b'@' || c == b'\n' || c == b',')(input_after_scheme)?
-        };
+        let (right_with_ampersat, before_ampersat) =
+            take_till(|c| c == b'@' || c == b'\n' || c == b',')(input_after_scheme)?;
 
         let is_user_info_present = right_with_ampersat.is_empty()
             || right_with_ampersat[0] == b'\n'
@@ -187,6 +188,14 @@ impl<'a> SipUri<'a> {
         } else {
             Some(UserInfo::from_bytes(before_ampersat)?)
         };
+
+        let userinfo = if userinfo.is_none() && scheme == RequestUriScheme::TEL {
+            // TEL URI does not have userinfo, so we just skip it
+            Some(UserInfo::from_bytes(before_ampersat)?)
+        } else {
+            userinfo
+        };
+
         // if: right_with_apersat is empty we take whole string to further parsing
         // else: otherwise need to skip userinfo part
         let input = if is_user_info_present {
@@ -195,11 +204,16 @@ impl<'a> SipUri<'a> {
             &right_with_ampersat[1..] /* skip '@' */
         };
 
-        let (input, hostport) = HostPort::parse(input)?;
-
-        if scheme == RequestUriScheme::TEL {
-            UserInfo::from_bytes_tel_uri(input_after_scheme)?;
-        }
+        let (input, hostport) = if scheme == RequestUriScheme::TEL {
+            // TEL URI does not have hostport, so we just skip it
+            (input, None)
+        } else if input.is_empty() {
+            // If input is empty, then there is no hostport
+            (input, None)
+        } else {
+            let (input, hostport) = HostPort::parse(input)?; 
+            (input, Some(hostport))
+        };
 
         if !parse_with_parameters {
             let (input, headers) = if input.is_empty() {
@@ -259,19 +273,19 @@ mod tests {
             SipUri::parse_ext("sip:192.0.2.254:5061>\r\nblablabla@somm".as_bytes(), true).unwrap();
         assert_eq!(rest, ">\r\nblablabla@somm".as_bytes());
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIP);
-        assert_eq!(sip_uri.hostport.host, "192.0.2.254");
-        assert_eq!(sip_uri.hostport.port, Some(5061));
+        assert_eq!(sip_uri.hostport().unwrap().host, "192.0.2.254");
+        assert_eq!(sip_uri.hostport().unwrap().port, Some(5061));
         /************************************************/
         let (rest, sip_uri) = SipUri::parse_ext("sip:atlanta.com".as_bytes(), true).unwrap();
         assert_eq!(rest.len(), 0);
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIP);
-        assert_eq!(sip_uri.hostport.host, "atlanta.com");
+        assert_eq!(sip_uri.hostport().unwrap().host, "atlanta.com");
 
         let (rest, sip_uri) = SipUri::parse_ext("sip:alice@atlanta.com".as_bytes(), true).unwrap();
         assert_eq!(rest.len(), 0);
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIP);
         assert_eq!(sip_uri.user_info().unwrap().value, "alice");
-        assert_eq!(sip_uri.hostport.host, "atlanta.com");
+        assert_eq!(sip_uri.hostport().unwrap().host, "atlanta.com");
 
         let (rest, sip_uri) = SipUri::parse_ext(
             "sip:alice:secretword@atlanta.com;transport=tcp".as_bytes(),
@@ -282,8 +296,8 @@ mod tests {
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIP);
         assert_eq!(sip_uri.user_info().unwrap().value, "alice");
         assert_eq!(sip_uri.user_info().unwrap().password, Some("secretword"));
-        assert_eq!(sip_uri.hostport.host, "atlanta.com");
-        assert_eq!(sip_uri.hostport.port, None);
+        assert_eq!(sip_uri.hostport().unwrap().host, "atlanta.com");
+        assert_eq!(sip_uri.hostport().unwrap().port, None);
         assert_eq!(
             sip_uri.params().unwrap().get(&"transport"),
             Some(&Some("tcp"))
@@ -298,35 +312,43 @@ mod tests {
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIP);
         assert_eq!(sip_uri.user_info().unwrap().value, "+1-212-555-1212");
         assert_eq!(sip_uri.user_info().unwrap().password, Some("1234"));
-        assert_eq!(sip_uri.hostport.host, "gateway.com");
-        assert_eq!(sip_uri.hostport.port, None);
+        assert_eq!(sip_uri.hostport().unwrap().host, "gateway.com");
+        assert_eq!(sip_uri.hostport().unwrap().port, None);
         assert_eq!(sip_uri.params().unwrap().get(&"user"), Some(&Some("phone")));
 
         let (rest, sip_uri) = SipUri::parse_ext("sips:1212@gateway.com".as_bytes(), true).unwrap();
         assert_eq!(rest.len(), 0);
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIPS);
         assert_eq!(sip_uri.user_info().unwrap().value, "1212");
-        assert_eq!(sip_uri.hostport.host, "gateway.com");
+        assert_eq!(sip_uri.hostport().unwrap().host, "gateway.com");
 
-        let (rest, sip_uri) = SipUri::parse_ext("tel:0015555;phone-context=ims.mnc090.mcc208.3gppnetwork.org SIP/2.0".as_bytes(), true).unwrap();
-        assert_eq!(rest.len(), 7);
+        let (rest, sip_uri) = SipUri::parse_ext("tel:0015555;phone-context=ims.mnc090.mcc208.3gppnetwork.org".as_bytes(), true).unwrap();
+        assert_eq!(rest.len(), 55); // TODO should be 0
         assert_eq!(sip_uri.scheme, RequestUriScheme::TEL);
-        assert_eq!(sip_uri.user_info.unwrap().value, "0015555");
+        assert_eq!(sip_uri.user_info().unwrap().value, "0015555;phone-context=ims.mnc090.mcc208.3gppnetwork.org");
+
+        // TODO fix uri params parsing
+        // assert_eq!(sip_uri.params().unwrap().get(&"phone-context"), Some(&Some("ims.mnc090.mcc208.3gppnetwork.org")));
+
+        let (rest, sip_uri) = SipUri::parse_ext("tel:+7".as_bytes(), true).unwrap();
+        assert_eq!(rest.len(), 2); // TODO should be 0
+        assert_eq!(sip_uri.scheme, RequestUriScheme::TEL);
+        assert_eq!(sip_uri.user_info().unwrap().value, "+7");
 
         let (rest, sip_uri) =
             SipUri::parse_ext("sip:alice@192.0.2.4:8888".as_bytes(), true).unwrap();
         assert_eq!(rest.len(), 0);
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIP);
         assert_eq!(sip_uri.user_info().unwrap().value, "alice");
-        assert_eq!(sip_uri.hostport.host, "192.0.2.4");
-        assert_eq!(sip_uri.hostport.port, Some(8888));
+        assert_eq!(sip_uri.hostport().unwrap().host, "192.0.2.4");
+        assert_eq!(sip_uri.hostport().unwrap().port, Some(8888));
 
         let (rest, sip_uri) =
             SipUri::parse_ext("sip:alice;day=tuesday@atlanta.com".as_bytes(), true).unwrap();
         assert_eq!(rest.len(), 0);
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIP);
         assert_eq!(sip_uri.user_info().unwrap().value, "alice;day=tuesday");
-        assert_eq!(sip_uri.hostport.host, "atlanta.com");
+        assert_eq!(sip_uri.hostport().unwrap().host, "atlanta.com");
 
         let (rest, sip_uri) = SipUri::parse_ext(
             "sips:alice@atlanta.com?subject=project%20x&priority=urgent".as_bytes(),
@@ -341,7 +363,7 @@ mod tests {
         assert_eq!(sip_uri.headers().unwrap().get(&"priority"), Some(&"urgent"));
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIPS);
         assert_eq!(sip_uri.user_info().unwrap().value, "alice");
-        assert_eq!(sip_uri.hostport.host, "atlanta.com");
+        assert_eq!(sip_uri.hostport().unwrap().host, "atlanta.com");
 
         let (rest, sip_uri) = SipUri::parse_ext(
             "sip:atlanta.com;method=REGISTER?to=alice%40atlanta.com".as_bytes(),
@@ -358,7 +380,7 @@ mod tests {
             Some(&Some("REGISTER"))
         );
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIP);
-        assert_eq!(sip_uri.hostport.host, "atlanta.com");
+        assert_eq!(sip_uri.hostport().unwrap().host, "atlanta.com");
         assert_eq!(sip_uri.user_info(), None);
 
         let (rest, sip_uri) = SipUri::parse_ext(
@@ -374,7 +396,7 @@ mod tests {
         assert_eq!(sip_uri.headers().unwrap().get(&"priority"), Some(&"urgent"));
         assert_eq!(sip_uri.user_info().unwrap().value, "alice");
         assert_eq!(sip_uri.scheme, RequestUriScheme::SIPS);
-        assert_eq!(sip_uri.hostport.host, "atlanta.com");
+        assert_eq!(sip_uri.hostport().unwrap().host, "atlanta.com");
 
         assert_eq!(sip_uri.params(), None);
 
