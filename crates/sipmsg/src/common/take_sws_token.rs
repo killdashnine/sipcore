@@ -17,7 +17,7 @@ use crate::common::{
     errorparse::SipParseError,
     nom_wrappers::{take_sws, take_while_trim_sws},
 };
-use nom::{bytes::complete::tag, sequence::tuple};
+use nom::{bytes::complete::tag, Parser};
 
 macro_rules! take_func {
     ($inp: expr, $chr:expr) => {
@@ -52,18 +52,18 @@ pub fn colon(input: &[u8]) -> nom::IResult<&[u8], (&[u8], &[u8], &[u8]), SipPars
 }
 
 pub fn raquot(input: &[u8]) -> nom::IResult<&[u8], &[u8], SipParseError> {
-    let (input, (_, wsps)) = tuple((tag(">"), take_sws))(input)?;
+    let (input, (_, wsps)) = (tag(">"), take_sws).parse(input)?;
     Ok((input, wsps))
 }
 pub fn laquot(input: &[u8]) -> nom::IResult<&[u8], &[u8], SipParseError> {
-    let (input, (wsps, _)) = tuple((take_sws, tag("<")))(input)?;
+    let (input, (wsps, _)) = (take_sws, tag("<")).parse(input)?;
     Ok((input, wsps))
 }
 pub fn ldquot(input: &[u8]) -> nom::IResult<&[u8], &[u8], SipParseError> {
-    let (input, (wsps, _)) = tuple((take_sws, tag("\"")))(input)?;
+    let (input, (wsps, _)) = (take_sws, tag("\"")).parse(input)?;
     Ok((input, wsps))
 }
 pub fn rdquot(input: &[u8]) -> nom::IResult<&[u8], &[u8], SipParseError> {
-    let (input, (_, wsps)) = tuple((tag("\""), take_sws))(input)?;
+    let (input, (_, wsps)) = (tag("\""), take_sws).parse(input)?;
     Ok((input, wsps))
 }

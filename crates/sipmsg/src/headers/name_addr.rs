@@ -1,15 +1,9 @@
 use crate::{
-    common::{bnfcore::is_token_char, errorparse::SipParseError, take_sws_token, nom_wrappers},
-    headers::{
-        header::{HeaderTagType, HeaderTags},
-    },
+    common::{bnfcore::is_token_char, errorparse::SipParseError, nom_wrappers, take_sws_token},
+    headers::header::{HeaderTagType, HeaderTags},
 };
 
-use nom::{
-    bytes::complete::{take_while1},
-    character::complete,
-    sequence::tuple,
-};
+use nom::{bytes::complete::take_while1, character::complete, Parser};
 
 use crate::SipUri;
 
@@ -119,7 +113,7 @@ pub fn take<'a>(
 
     // this is absolute uri
     let uri_taker = take_while1(|c| c != b'>');
-    let (input, (uri, spaces_after_raquot)) = tuple((uri_taker, take_sws_token::raquot))(input)?;
+    let (input, (uri, spaces_after_raquot)) = (uri_taker, take_sws_token::raquot).parse(input)?;
     tags.insert(HeaderTagType::AbsoluteURI, uri);
 
     Ok((

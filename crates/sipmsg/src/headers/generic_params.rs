@@ -6,7 +6,7 @@ use crate::common::{
     take_sws_token,
 };
 use alloc::collections::btree_map::{BTreeMap, Keys};
-use nom::{bytes::complete::take_while, multi::many0};
+use nom::{bytes::complete::take_while, multi::many0, Parser};
 use unicase::Ascii;
 
 pub struct GenericParam<'a> {
@@ -71,7 +71,7 @@ impl<'a> GenericParams<'a> {
     }
 
     pub fn parse(input: &'a [u8]) -> nom::IResult<&[u8], GenericParams<'a>, SipParseError> {
-        let (input, vec_res) = many0(many_params_parser)(input)?;
+        let (input, vec_res) = many0(many_params_parser).parse(input)?;
         Ok((
             input,
             GenericParams {

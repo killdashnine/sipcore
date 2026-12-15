@@ -6,7 +6,7 @@ use core::str;
 use nom::{
     bytes::complete::{tag, take, take_until},
     character::complete,
-    sequence::tuple,
+    Parser,
 };
 
 pub struct Response<'a> {
@@ -30,18 +30,18 @@ pub struct StatusLine<'a> {
 
 impl<'a> StatusLine<'a> {
     pub fn parse(source_input: &'a [u8]) -> nom::IResult<&[u8], StatusLine<'a>, SipParseError> {
-        let (input, (_, major_version, _, minor_version, _, status_code, _, reason_phrase, _)) =
-            tuple((
-                tag("SIP/"),
-                complete::digit1,
-                complete::char('.'),
-                complete::digit1,
-                complete::space1,
-                take(3usize),
-                complete::space1,
-                take_until("\r\n"),
-                take(2usize), // skip /r/n
-            ))(source_input)?;
+        let (input, (_, major_version, _, minor_version, _, status_code, _, reason_phrase, _)) = (
+            tag("SIP/"),
+            complete::digit1,
+            complete::char('.'),
+            complete::digit1,
+            complete::space1,
+            take(3usize),
+            complete::space1,
+            take_until("\r\n"),
+            take(2usize), // skip /r/n
+        )
+            .parse(source_input)?;
 
         let sip_version = SipVersion(
             u8::from_str_radix(str::from_utf8(major_version).unwrap(), 10).unwrap(),

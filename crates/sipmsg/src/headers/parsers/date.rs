@@ -7,7 +7,7 @@ use crate::headers::{
 use nom::{
     bytes::complete::{tag, take},
     character::complete::{char, digit1},
-    sequence::tuple,
+    Parser,
 };
 
 // Date          =  "Date" HCOLON SIP-date
@@ -86,7 +86,7 @@ impl SipHeaderParser for Date {
         }
         let (input, _) = char(' ')(input)?;
         let (input, (_hours, _, _mins, _, _seconds)) =
-            tuple((digit1, char(':'), digit1, char(':'), digit1))(input)?;
+            (digit1, char(':'), digit1, char(':'), digit1).parse(input)?;
 
         let (input, _) = char(' ')(input)?;
         let (input, _) = tag("GMT")(input)?;

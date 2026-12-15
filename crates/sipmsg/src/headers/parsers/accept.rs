@@ -8,7 +8,7 @@ use crate::headers::{
     traits::SipHeaderParser,
 };
 
-use nom::{bytes::complete::take_while1, sequence::tuple};
+use nom::{bytes::complete::take_while1, Parser};
 
 /// Accept  =  "Accept" HCOLON [ accept-range *(COMMA accept-range) ]
 // accept-range   =  media-range *(SEMI accept-param)
@@ -54,11 +54,12 @@ impl AcceptParser {
 
 impl SipHeaderParser for AcceptParser {
     fn take_value(input: &[u8]) -> nom::IResult<&[u8], HeaderValue, SipParseError> {
-        let (inp, (left_part, (_, slash_part, _), right_part)) = tuple((
+        let (inp, (left_part, (_, slash_part, _), right_part)) = (
             take_while1(is_token_char),
             take_sws_token::slash,
             take_while1(is_token_char),
-        ))(input)?;
+        )
+            .parse(input)?;
         let offset = left_part.len() + slash_part.len() + right_part.len();
         let (_, hdr_val) =
             HeaderValue::new(&input[..offset], HeaderValueType::TokenValue, None, None)?;
