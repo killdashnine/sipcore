@@ -10,7 +10,7 @@ use core::str::from_utf8;
 use nom::{
     bytes::complete::{tag, take_while1},
     character::complete,
-    sequence::tuple,
+    Parser,
 };
 
 pub fn take_while_with_escaped(
@@ -97,7 +97,7 @@ pub fn take_while_trim_sws(
     input: &[u8],
     cond_fun: fn(c: u8) -> bool,
 ) -> nom::IResult<&[u8], (&[u8], &[u8], &[u8]), SipParseError> {
-    let (input, (sws1, result, sws2)) = tuple((take_sws, take_while1(cond_fun), take_sws))(input)?;
+    let (input, (sws1, result, sws2)) = (take_sws, take_while1(cond_fun), take_sws).parse(input)?;
     Ok((input, (sws1, result, sws2)))
 }
 

@@ -10,7 +10,7 @@ repository = "https://github.com/armatusmiles/sipcore"
 categories = ["no-std"]
 
 [dependencies]
-nom = "6.0.1"
+nom = { version = "8", default-features = false, features = ["alloc"] }
 
 [dependencies.unicase]
 version ="^2.6"

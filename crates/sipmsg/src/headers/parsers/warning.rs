@@ -1,14 +1,15 @@
 use crate::{
-    common::{bnfcore::is_token_char, errorparse::SipParseError, nom_wrappers::take_quoted_string},
+    common::{
+        bnfcore::{is_digit, is_token_char},
+        errorparse::SipParseError,
+        nom_wrappers::take_quoted_string,
+    },
     headers::{
         header::{HeaderTagType, HeaderTags, HeaderValue, HeaderValueType},
         traits::SipHeaderParser,
     },
 };
-use nom::{
-    bytes::complete::take_while1,
-    character::{complete::space1, is_digit},
-};
+use nom::{bytes::complete::take_while1, character::complete::space1};
 
 // Warning        =  "Warning" HCOLON warning-value *(COMMA warning-value)
 // warning-value  =  warn-code SP warn-agent SP warn-text

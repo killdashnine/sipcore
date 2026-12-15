@@ -1,9 +1,9 @@
-use crate::common::{errorparse::SipParseError, sip_method::*};
+use crate::common::{bnfcore::is_alpha, errorparse::SipParseError, sip_method::*};
 use crate::{headers::*, message::*};
 use nom::{
     bytes::complete::{tag, take_while1},
-    character::{complete, is_alphabetic},
-    sequence::tuple,
+    character::complete,
+    Parser,
 };
 
 use core::{str, u8};
@@ -55,20 +55,20 @@ impl<'a> RequestLine<'a> {
         }
     }
     pub fn parse(source_input: &[u8]) -> nom::IResult<&[u8], RequestLine, SipParseError> {
-        let method = take_while1(is_alphabetic);
+        let method = take_while1(is_alpha);
         let uri = take_while1(|c| c != b' ' as u8);
-        let (input, (method, _, uri, _, _, major_version, _, minor_version, _)) =
-            tuple((
-                method,
-                complete::space1,
-                uri,
-                complete::space1,
-                tag("SIP/"),
-                complete::digit1,
-                complete::char('.'),
-                complete::digit1,
-                complete::crlf,
-            ))(source_input)?;
+        let (input, (method, _, uri, _, _, major_version, _, minor_version, _)) = (
+            method,
+            complete::space1,
+            uri,
+            complete::space1,
+            tag("SIP/"),
+            complete::digit1,
+            complete::char('.'),
+            complete::digit1,
+            complete::crlf,
+        )
+            .parse(source_input)?;
 
         let (_, sip_uri) = SipUri::parse(uri)?;
 
